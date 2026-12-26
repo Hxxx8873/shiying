@@ -38,11 +38,12 @@ public enum FileNaming {
         return result.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    public static func baseName(author: String, description: String, awemeID: String) -> String {
+    public static func baseName(author: String, description: String, awemeID: String,
+                                source: VideoSource = .douyin) -> String {
         let authorName = sanitize(author)
         let title = sanitize(cleanTitle(description))
-        let authorPart = authorName.isEmpty ? "抖音用户" : authorName
-        let titlePart = title.isEmpty ? "抖音视频-\(awemeID)" : title
+        let authorPart = authorName.isEmpty ? source.fallbackAuthor : authorName
+        let titlePart = title.isEmpty ? "\(source.fallbackTitlePrefix)-\(awemeID)" : title
         return truncateUTF8(sanitize("\(authorPart) - \(titlePart)"), maxBytes: maxBaseNameBytes)
     }
 

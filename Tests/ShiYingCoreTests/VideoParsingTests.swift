@@ -212,4 +212,18 @@ struct VideoParsingTests {
         #expect(parsed.durationMS == 0)
         #expect(parsed.durationText == "0:00")
     }
+
+    @Test func testDouyinCoverIsParsed() throws {
+        let json = """
+        {"desc":"标题","author":{"nickname":"作者"},"duration":1000,
+         "video":{"width":720,"height":1280,
+                  "cover":{"url_list":["https://cdn.example.com/cover.jpg"]},
+                  "play_addr":{"url_list":["https://cdn.example.com/v.mp4"],"data_size":9000},
+                  "bit_rate":[]}}
+        """
+        let parsed = try DouyinVideoParser.parse(detail: detail(from: json), awemeID: "1")
+        #expect(parsed.source == .douyin)
+        #expect(parsed.id == "1")
+        #expect(parsed.coverURL?.absoluteString == "https://cdn.example.com/cover.jpg")
+    }
 }
