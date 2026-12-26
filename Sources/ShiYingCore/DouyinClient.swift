@@ -259,13 +259,13 @@ public actor DouyinClient {
 
     // MARK: - 下载
 
-    /// 将最佳 MP4 流下载到目录，自动处理重名（" (2)" 后缀）。
+    /// 按所选分辨率取流并下载到目录，自动处理重名（" (2)" 后缀）。
     @discardableResult
-    public func download(video: DouyinVideo, to directory: URL,
+    public func download(video: DouyinVideo, quality: VideoQuality = .best, to directory: URL,
                          onProgress: @escaping (Double) -> Void) async throws -> URL {
         let destination = FileNaming.uniqueDestination(
             in: directory, baseName: video.baseName, fileExtension: "mp4")
         return try await VideoDownloader().download(
-            video.bestStream, to: destination, onProgress: onProgress)
+            video.stream(for: quality), to: destination, onProgress: onProgress)
     }
 }

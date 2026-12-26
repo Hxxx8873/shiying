@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>ShiYing.Core</RootNamespace>
+    <AssemblyName>ShiYing.Core</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>1.1.0</Version>
+    <Product>拾影</Product>
+    <Company>Hxxx</Company>
+    <Copyright>GPLv3 · © 2026 拾影 contributors</Copyright>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+</Project>

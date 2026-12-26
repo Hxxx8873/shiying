@@ -23,7 +23,7 @@ struct AboutView: View {
                 .foregroundStyle(Theme.inkTertiary)
                 .padding(.top, 3)
 
-            Text("将抖音视频保存到本地。\n粘贴分享链接或文案，自动挑选最高画质。")
+            Text("将抖音视频保存到本地。\n粘贴分享链接或文案，自选分辨率保存。")
                 .font(.system(size: 12.5))
                 .foregroundStyle(Theme.inkSecondary)
                 .multilineTextAlignment(.center)

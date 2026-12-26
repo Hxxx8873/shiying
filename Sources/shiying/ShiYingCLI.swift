@@ -7,13 +7,14 @@ struct ShiYingCLI {
     拾影 ShiYing \(ShiYingInfo.version) — 抖音视频下载器
 
     用法：
-      shiying [download] <链接或整段分享文案> [--out <目录>] [--json]
+      shiying [download] <链接或整段分享文案> [--out <目录>] [--resolution <画质>] [--json]
       shiying info <链接或整段分享文案> [--json]
       shiying --version | --help
 
     选项：
-      -o, --out <目录>   保存目录，默认 ~/Desktop
-      --json             以 JSON 输出结果
+      -o, --out <目录>        保存目录，默认 ~/Desktop
+      -r, --resolution <画质>  最佳画质(默认) | 2160p | 1440p | 1080p | 720p | 540p | 480p | 360p
+      --json                  以 JSON 输出结果
       -h, --help         显示帮助
       -v, --version      显示版本
 
@@ -44,6 +45,7 @@ struct ShiYingCLI {
         }
 
         var outputDirectory = "~/Desktop"
+        var quality = VideoQuality.best
         var jsonOutput = false
         var inputParts: [String] = []
         var index = 0
@@ -52,6 +54,13 @@ struct ShiYingCLI {
             case "--out", "-o":
                 guard index + 1 < arguments.count else { fail("--out 需要一个目录参数", code: 2) }
                 outputDirectory = arguments[index + 1]
+                index += 2
+            case "--resolution", "-r":
+                guard index + 1 < arguments.count else { fail("--resolution 需要一个画质参数", code: 2) }
+                guard let parsed = VideoQuality(argument: arguments[index + 1]) else {
+                    fail("不支持的画质：\(arguments[index + 1])（可选 best/2160p/1440p/1080p/720p/540p/480p/360p）", code: 2)
+                }
+                quality = parsed
                 index += 2
             case "--json":
                 jsonOutput = true
@@ -78,7 +87,7 @@ struct ShiYingCLI {
 
             if command == "info" {
                 if jsonOutput {
-                    print(jsonString(infoObject(video, file: nil, fileSize: nil)))
+                    print(jsonString(infoObject(video, quality: quality, file: nil, fileSize: nil)))
                 } else {
                     printInfo(video)
                 }
@@ -89,7 +98,8 @@ struct ShiYingCLI {
                 fileURLWithPath: (outputDirectory as NSString).expandingTildeInPath,
                 isDirectory: true)
             var lastPercent = -1
-            let fileURL = try await client.download(video: video, to: directory) { progress in
+            let selected = video.stream(for: quality)
+            let fileURL = try await client.download(video: video, quality: quality, to: directory) { progress in
                 guard !jsonOutput else { return }
                 let percent = min(100, Int((progress * 100).rounded(.down)))
                 guard percent != lastPercent else { return }
@@ -99,14 +109,14 @@ struct ShiYingCLI {
             if !jsonOutput { writeStderr("\r") }
 
             let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path)
-            let actualSize = (attributes?[.size] as? NSNumber)?.intValue ?? video.bestStream.sizeBytes
+            let actualSize = (attributes?[.size] as? NSNumber)?.intValue ?? selected.sizeBytes
 
             if jsonOutput {
-                print(jsonString(infoObject(video, file: fileURL, fileSize: actualSize)))
+                print(jsonString(infoObject(video, quality: quality, file: fileURL, fileSize: actualSize)))
             } else {
                 print("")
                 print("已保存：\(fileURL.path)")
-                print("画质：\(streamSummary(video.bestStream)) · 时长 \(video.durationText)")
+                print("画质：\(streamSummary(selected)) · 时长 \(video.durationText)")
                 print("作者：\(video.author.isEmpty ? "未知" : video.author)")
                 print("标题：\(FileNaming.cleanTitle(video.description))")
             }
@@ -135,8 +145,9 @@ struct ShiYingCLI {
         return "\(stream.width)×\(stream.height) \(mbps) \(Formatting.bytes(stream.sizeBytes))"
     }
 
-    static func infoObject(_ video: DouyinVideo, file: URL?, fileSize: Int?) -> [String: Any] {
+    static func infoObject(_ video: DouyinVideo, quality: VideoQuality, file: URL?, fileSize: Int?) -> [String: Any] {
         let best = video.bestStream
+        let selected = video.stream(for: quality)
         var object: [String: Any] = [
             "awemeId": video.awemeID,
             "title": FileNaming.cleanTitle(video.description),
@@ -154,6 +165,15 @@ struct ShiYingCLI {
                 "urls": best.urls.map(\.absoluteString),
             ] as [String: Any],
             "streamCount": video.streams.count,
+            "requestedQuality": quality.rawValue,
+            "selectedStream": [
+                "width": selected.width,
+                "height": selected.height,
+                "codec": selected.codec,
+                "bitrate": selected.bitrate,
+                "sizeBytes": selected.sizeBytes,
+                "gearName": selected.gearName,
+            ] as [String: Any],
         ]
         if let file {
             object["file"] = file.path

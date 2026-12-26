@@ -22,7 +22,7 @@ final class AppModel: ObservableObject {
     enum Phase: Equatable {
         case idle
         case resolving(message: String)
-        case downloading(video: DouyinVideo, progress: Double)
+        case downloading(video: DouyinVideo, stream: VideoStream, progress: Double)
         case success(DownloadRecord)
         case failure(message: String)
     }
@@ -31,6 +31,9 @@ final class AppModel: ObservableObject {
     @Published var phase: Phase = .idle
     @Published var inputError: String?
     @Published var recent: [DownloadRecord] = []
+    @Published var quality: VideoQuality {
+        didSet { UserDefaults.standard.set(quality.rawValue, forKey: Self.qualityKey) }
+    }
     @Published private(set) var destinationDirectory: URL
 
     private let client = DouyinClient()
@@ -39,6 +42,7 @@ final class AppModel: ObservableObject {
 
     private static let destinationKey = "shiying.destination.v1"
     private static let recentKey = "shiying.recent.v1"
+    private static let qualityKey = "shiying.quality.v1"
     private static let maxRecent = 8
 
     init() {
@@ -58,6 +62,7 @@ final class AppModel: ObservableObject {
            let items = try? JSONDecoder().decode([DownloadRecord].self, from: data) {
             recent = items
         }
+        quality = defaults.string(forKey: Self.qualityKey).flatMap(VideoQuality.init(rawValue:)) ?? .best
     }
 
     static var desktopDirectory: URL {
@@ -112,8 +117,9 @@ final class AppModel: ObservableObject {
         lastSubmitted = text
         inputError = nil
         task?.cancel()
+        let chosenQuality = quality
         task = Task { [weak self] in
-            await self?.run(link: link)
+            await self?.run(link: link, quality: chosenQuality)
         }
     }
 
@@ -167,7 +173,7 @@ final class AppModel: ObservableObject {
         persistRecent()
     }
 
-    private func run(link: String) async {
+    private func run(link: String, quality: VideoQuality) async {
         phase = .resolving(message: "正在解析链接…")
         do {
             let video = try await client.fetchVideo(link: link, onStatus: { [weak self] message in
@@ -177,18 +183,19 @@ final class AppModel: ObservableObject {
                 }
             })
             try Task.checkCancellation()
-            phase = .downloading(video: video, progress: 0)
+            let stream = video.stream(for: quality)
+            phase = .downloading(video: video, stream: stream, progress: 0)
 
-            let fileURL = try await client.download(video: video, to: destinationDirectory, onProgress: { [weak self] fraction in
+            let fileURL = try await client.download(video: video, quality: quality, to: destinationDirectory, onProgress: { [weak self] fraction in
                 Task { @MainActor [weak self] in
-                    guard let self, case .downloading(let current, _) = self.phase else { return }
-                    self.phase = .downloading(video: current, progress: min(max(fraction, 0), 1))
+                    guard let self, case .downloading(let current, let currentStream, _) = self.phase else { return }
+                    self.phase = .downloading(video: current, stream: currentStream, progress: min(max(fraction, 0), 1))
                 }
             })
             try Task.checkCancellation()
 
             let actualSize = ((try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.size]) as? NSNumber)?.intValue
-                ?? video.bestStream.sizeBytes
+                ?? stream.sizeBytes
             let record = DownloadRecord(
                 id: UUID(),
                 title: video.displayTitle,
@@ -196,8 +203,8 @@ final class AppModel: ObservableObject {
                 path: fileURL.path,
                 sizeBytes: actualSize,
                 durationText: video.durationText,
-                resolution: video.bestStream.resolutionText,
-                codec: video.bestStream.codec.uppercased(),
+                resolution: stream.resolutionText,
+                codec: stream.codec.uppercased(),
                 date: Date())
             remember(record)
             phase = .success(record)

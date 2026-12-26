@@ -2,7 +2,7 @@
 
 > 把喜欢的视频，干净地留在本地。
 
-拾影是一款 **Apple Silicon 原生**的抖音视频下载器：把复制来的抖音分享链接（或整段分享文案）粘进去，自动解析作品、挑选最高画质，一键保存为 `作者 - 标题.mp4`。
+拾影是一款抖音视频下载器，同时提供 **macOS（Apple Silicon 原生）** 与 **Windows（x64，WinForms）** 版本：把复制来的抖音分享链接（或整段分享文案）粘进去，自动解析作品，自选分辨率后一键保存为 `作者 - 标题.mp4`。
 
 它来自拾音 1.0 / 2.0 的工程积累——拾音解决的是「抖音原声」，拾影解决的是「抖音视频」。应用本身无第三方依赖、不需要 Python、ffmpeg 或浏览器，下载一切都在本机完成。
 
@@ -11,13 +11,14 @@
 ## 特性
 
 - **粘贴即下**：支持 `v.douyin.com` 短链、`www.douyin.com/video/<id>`、`douyin.com/note/<id>` 以及作品 ID；整段分享文案直接粘也可以（`⌘⇧V` 一步完成读取剪贴板、解析与下载）。
-- **自动挑最高画质**：读取作品全部候选视频流，按「分辨率 → 编码偏好（同分辨率优先 H.264，兼容性更好）→ 码率 → 文件大小」挑选，默认拿到 1080p 无水印原片。
+- **自选保存分辨率**：默认「最佳画质」，也可在保存前选择 `4K（2160p）/ 2K（1440p）/ 1080p / 720p / 540p / 480p / 360p`。按竖屏/横屏的短边对齐档位（1080×1920 与 1920×1080 都算 1080p），取不高于所选档位的最高画质；作品没有更低档位时自动取最低可用档位，不会强行放大或转码。App 会记住上次选择，命令行用 `-r` 指定。
 - **无水印源**：直接请求抖音下发的无水印播放源，不做画质重编码、不做二次压缩，字节级保留原始视频与音轨。（作品本身自带的字幕、贴纸、作者后加的文字仍然保留，那是作品的一部分。）
 - **看得见的进度**：解析中 / 下载中（百分比、已下载 MB / 总大小）/ 完成 / 失败四种状态，可取消、可重试。
 - **不丢文件**：写入临时文件完成后原子移动；目标已存在时自动改名 `xxx (2).mp4`，绝不覆盖旧文件；取消或失败不会留下残缺文件。
 - **保存位置可选**：默认桌面，可换成任意目录并记住选择；「在访达中显示」直达文件。
 - **最近下载**：本地保留最近 8 条记录，可再次打开、定位或清除。
-- **界面与 CLI 共用核心**：`ShiYingCore` 是一个可复用的 Swift Package，App 和命令行只是外壳。
+- **界面与 CLI 共用核心**：`ShiYingCore` 是一个可复用的 Swift Package，App 和命令行只是外壳；Windows 版以同名 C# 工程镜像同一套算法与测试向量。
+- **安装包即拖即用**：macOS 发行版是带定制背景与拖拽引导的 DMG，打开后把「拾影.app」拖进「应用程序」即可。
 
 界面预览：
 
@@ -27,15 +28,27 @@
 
 ## 安装与运行
 
-目前只提供 **Apple Silicon（arm64）** 版本，要求 macOS 13 及以上；本仓库在 macOS 15.8.4（arm64）、Swift 6.1.2 命令行工具链下构建与验证。
+当前版本 **1.1.0**。macOS 提供 **Apple Silicon（arm64）** 版本，要求 macOS 13 及以上；Windows 提供 **x64** 版本，要求 Windows 10/11，自带 .NET 8 运行时。macOS 部分在本机 macOS 15.8.4（arm64）、Swift 6.1.2 下构建与验证。
 
 ### 下载预编译版本
 
-在 [GitHub Releases](https://github.com/Hxxx8873/shiying/releases/latest) 下载 `ShiYing-1.0.0-arm64.zip`，解压得到 `拾影.app`，拖入「应用程序」即可。下载的 App 采用 ad-hoc 签名、未经 Apple 公证，首次打开若被 Gatekeeper 拦截，请右键「打开」，或执行：
+在 [GitHub Releases](https://github.com/Hxxx8873/shiying/releases/latest) 下载：
+
+| 平台 | 资产 | 用法 |
+|---|---|---|
+| macOS | `ShiYing-1.1.0-macOS.dmg` | 双击打开，把「拾影.app」拖进右侧「Applications（应用程序）」文件夹，再从启动台或应用程序文件夹打开 |
+| macOS | `ShiYing-1.1.0-macOS.dmg.sha256` | DMG 的 SHA-256 校验值 |
+| Windows | `ShiYing-1.1.0-windows-x64.zip` | 解压后运行根目录 `ShiYing.exe`（图形界面）；命令行版在 `cli\shiying.exe` |
+
+![DMG 安装窗口](docs/dmg-window.png)
+
+macOS 版为 ad-hoc 签名、未经 Apple 公证，从网络下载后首次打开若被 Gatekeeper 拦截，请右键「打开」，或执行：
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/拾影.app
 ```
+
+Windows 版未做代码签名，SmartScreen 可能提示未知发布者，点「更多信息 → 仍要运行」即可。
 
 ### 直接使用本地构建产物
 
@@ -56,10 +69,31 @@ xattr -dr com.apple.quarantine build/拾影.app
 ```bash
 swift build -c release            # 编译核心、CLI 与 App
 ./scripts/build-app.sh            # 组装并签名 build/拾影.app（含图标）
+./scripts/make-dmg.sh             # 生成带背景与拖拽布局的 build/ShiYing-<版本>-macOS.dmg
 open build/拾影.app
 ```
 
-图标由 `./scripts/make-icon.sh` 生成（纯 AppKit 脚本，不需要设计素材）。
+图标由 `./scripts/make-icon.sh` 生成（纯 AppKit 脚本，不需要设计素材）；DMG 的 660×420 安装窗口背景由 `scripts/make-dmg-bg.swift` 纯 AppKit 绘制（同时输出 `@2x` 视网膜版本），`scripts/make-dmg.sh` 负责组装、用访达摆放图标位置并压缩为 UDZO 镜像。
+
+Windows 版构建与测试（需要 .NET 8 SDK，macOS/Linux 也能交叉编译）：
+
+```powershell
+dotnet run --project windows/ShiYing.Tests/ShiYing.Tests.csproj -c Release
+dotnet publish windows/ShiYing.Windows/ShiYing.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o windows/publish
+dotnet publish windows/ShiYing.Cli/ShiYing.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o windows/publish/cli
+```
+
+更多 Windows 细节见 [windows/README.md](windows/README.md)。
+
+### 自动发布
+
+`.github/workflows/release.yml` 在每次推送到 `main` 后自动运行：
+
+1. **审查**：`swift test` 全部离线测试 + `swift build -c release` + 脚本语法检查；
+2. **并行打包**：macOS 任务构建并校验 DMG（App 存在、版本号一致、`Applications` 符号链接指向 `/Applications`、背景图与 `.DS_Store` 存在、签名有效）；Windows 任务在 `windows-latest` 跑 C# 离线测试并发布自包含单文件 GUI 与 CLI；
+3. **发布**：审查与两端打包全部通过后，才用 `GITHUB_TOKEN` 创建 GitHub Release，上传 DMG、校验文件与 Windows zip。版本号取自 `Sources/ShiYingCore/ShiYingInfo.swift`；同一版本号已存在 Release 时直接跳过，不覆盖已发布资产。
+
+发新版只需同步修改 `Sources/ShiYingCore/ShiYingInfo.swift`、`App/Info.plist` 与 `windows/ShiYing.Core/ShiYingInfo.cs` 的版本号，合并到 `main` 即可。
 
 ### 命令行
 
@@ -76,6 +110,10 @@ $BIN info "<整段分享文案>" --json
 $BIN "<整段分享文案或链接>" --out ~/Downloads
 $BIN download "<链接>" --json
 
+# 自选分辨率保存（-r / --resolution，可选 best、2160p、1440p、1080p、720p、540p、480p、360p，也接受 4k/2k/纯数字）
+$BIN "<链接>" -r 720p --out ~/Downloads
+$BIN info "<链接>" -r 720p --json     # JSON 里 requestedQuality 与 selectedStream 给出实际落点
+
 $BIN --help
 ```
 
@@ -90,21 +128,29 @@ import ShiYingCore
 
 let client = DouyinClient()
 let video = try await client.fetchVideo(link: "https://v.douyin.com/xxxx/")
-let file = try await client.download(video: video, to: URL(fileURLWithPath: "~/.Public")) { progress in
+let file = try await client.download(video: video, quality: .hd720, to: URL(fileURLWithPath: "~/.Public")) { progress in
     print(progress) // 0...1
 }
 ```
 
 ## 画质选择规则
 
-抖音在作品详情里为同一个视频下发多份转码，拾影解析这些候选并排序，默认取第一个：
+抖音在作品详情里为同一个视频下发多份转码，拾影解析这些候选并按以下优先级排序（`bestStream` 即第一条）：
 
 1. 分辨率（宽 × 高像素数）高者优先；
 2. 同分辨率时，H.264 优先于 H.265/HEVC；
 3. 码率高者优先；
 4. 体积大者优先。
 
-以验证用作品为例，候选流 12 个，最高为 `1080×1920 · 2.10 Mbps · H.264 · 45.8 MB`，最终选择该流，下载文件的 MD5 与服务端下发内容一致。
+**用户自选分辨率**（v1.1.0 起）在此基础上按档位筛选：
+
+- 档位以视频的**短边**对齐：`2160p / 1440p / 1080p / 720p / 540p / 480p / 360p`。竖屏 1080×1920 与横屏 1920×1080 都算 1080p，竖屏 2160×3840 是 2160p（4K）。
+- 「最佳画质」直接取排序后的第一条。
+- 选了具体档位时，取排序中第一条短边**不高于**目标档位的流——例如作品有 4K、1080p、720p，选 1440p 会得到 1080p。
+- 若作品所有流都大于目标（例如只有 1080p 和 720p 却选了 360p），取最低可用档位（720p）。
+- 只做流选择，不重编码、不裁剪、不放大。
+
+以验证用作品（12 个候选流，最高为 `1080×1920 · 2.10 Mbps · H.264 · 45.8 MB`）为例：`best`/`1080p` 选到 `normal_1080_0`，`720p` 选到 `normal_720_0`（`720×1280 · H.264 · 约 33.99 MB`），`360p` 因没有更低档位回退到 `normal_720_0`。CLI 与 App 走同一份 `ShiYingCore` 逻辑，Windows 版镜像同一实现与测试向量。
 
 > 只下载视频本身，不下载背景音乐、封面或歌词。
 
@@ -133,7 +179,8 @@ let file = try await client.download(video: video, to: URL(fileURLWithPath: "~/.
 │   ├── ShiYingCore/               核心库（可被其他项目复用）
 │   │   ├── DouyinLink.swift       链接/文案抽取与域名校验
 │   │   ├── DouyinClient.swift     请求、重试、镜像回退、下载
-│   │   ├── DouyinVideo.swift      作品与视频流模型、候选流排序
+│   │   ├── DouyinVideo.swift      作品与视频流模型、候选流排序、按分辨率取流
+│   │   ├── VideoQuality.swift     保存分辨率档位（标题、短边目标、CLI 参数解析）
 │   │   ├── ABogus.swift           a_bogus 生成
 │   │   ├── SM3.swift              SM3 摘要
 │   │   ├── SecSdkWebSign.swift    x-secsdk-web-signature 与 UIFID 处理
@@ -147,36 +194,47 @@ let file = try await client.download(video: video, to: URL(fileURLWithPath: "~/.
 │   ├── Sources/                   SwiftUI 应用（主题、组件、状态、页面）
 │   ├── Resources/AppIcon.icns     应用图标
 │   └── Info.plist                 App 包信息
-├── Tests/ShiYingCoreTests/        Swift Testing 离线测试
-├── scripts/                       图标生成、App 打包脚本
-├── docs/                          README 截图
-└── .github/workflows/ci.yml       持续集成
+├── Tests/ShiYingCoreTests/        Swift Testing 离线测试（含 ResolutionTests）
+├── windows/                       Windows 版：Core / Cli / Windows(WinForms) / Tests
+├── scripts/                       图标生成、App 打包、DMG 背景绘制与 DMG 打包脚本
+├── docs/                          README 截图与 DMG 安装窗口预览
+└── .github/workflows/
+    ├── ci.yml                     CI：测试与构建
+    └── release.yml                审查通过后自动打包并发布 GitHub Release
 ```
 
 ## 开发与测试
 
 ```bash
-swift test                         # 23 个离线测试，不访问网络
+swift test                         # 29 个离线测试，不访问网络
 swift build -c release --product shiying
 ./scripts/build-app.sh
+./scripts/make-dmg.sh              # 可选：生成 DMG
+
+dotnet run --project windows/ShiYing.Tests/ShiYing.Tests.csproj -c Release   # Windows 版离线测试
 ```
 
-测试覆盖：SM3 / a_bogus / x-secsdk 签名已知向量、链接抽取与去重、作品文件命名与截断、候选流排序、图文作品拒绝、多版本详情 JSON 解析等。需要真实网络的验证可运行 `info` / `download`（会实际访问抖音）。
+测试覆盖：SM3 / a_bogus / x-secsdk 签名已知向量、链接抽取与去重、作品文件命名与截断、候选流排序、图文作品拒绝、多版本详情 JSON 解析、各分辨率档位取流（竖屏/横屏、缺档回退、全部高于目标）与参数解析等。需要真实网络的验证可运行 `info` / `download`（会实际访问抖音）。
 
 ## 已知限制与说明
 
 - 解析依赖抖音 Web 端接口与签名参数，属于非公开接口；抖音若调整接口、参数或风控策略，可能导致解析失败，需要更新 `DouyinClient` 与签名实现。
-- 只支持 Apple Silicon，仅验证了 macOS 15.8.4；Intel 与旧系统未适配。
+- macOS 只支持 Apple Silicon，仅验证了 macOS 15.8.4；Intel 与旧系统未适配。
+- Windows 版的核心、命令行与完整解析/下载流程已在本机以 .NET 8 实测；WinForms 界面在本机完成编译与发布产物检查，但尚未在真实 Windows 桌面上人工目视检查。
 - 每次只下载一个作品，暂不支持批量、播放列表、合集、直播回放、图集或纯音乐。
-- 当前构建为 ad-hoc 签名，未做 Apple 公证；分发前请自行配置开发者签名与公证。
+- macOS 构建为 ad-hoc 签名，未做 Apple 公证；Windows 构建未签名。
 - 页面为中文，仅深色主题。
 
 ## Roadmap
 
+- [x] 自选保存分辨率（App / macOS CLI / Windows）
+- [x] 带自定义背景的拖拽式 DMG 安装包
+- [x] Windows 版（Core + CLI + WinForms 界面）
+- [x] 审查通过后自动发布 GitHub Release
 - [ ] 批量粘贴多个链接与并发下载队列
 - [ ] 可选仅下载音频（复用拾音经验，导出 mp3）
 - [ ] 中英双语界面、浅色主题
-- [ ] 开发者签名、公证与 DMG 发布
+- [ ] macOS 开发者签名与公证、Windows 代码签名
 - [ ] 更多链接形态与作品类型
 
 ## 致谢

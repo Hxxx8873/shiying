@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>ShiYing.Windows</RootNamespace>
+    <AssemblyName>ShiYing</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>1.1.0</Version>
+    <Product>拾影</Product>
+    <Company>Hxxx</Company>
+    <Copyright>GPLv3 · © 2026 拾影 contributors</Copyright>
+    <ApplicationTitle>拾影</ApplicationTitle>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ShiYing.Core\ShiYing.Core.csproj" />
+  </ItemGroup>
+
+</Project>

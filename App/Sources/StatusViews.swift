@@ -10,8 +10,8 @@ struct PhaseView: View {
             RecentPanel(model: model)
         case .resolving(let message):
             ResolvingPanel(message: message)
-        case .downloading(let video, let progress):
-            DownloadingPanel(video: video, progress: progress, onCancel: { model.cancel() })
+        case .downloading(let video, let stream, let progress):
+            DownloadingPanel(video: video, stream: stream, progress: progress, onCancel: { model.cancel() })
         case .success(let record):
             SuccessPanel(
                 record: record,
@@ -213,6 +213,7 @@ struct ProgressTrack: View {
 
 struct DownloadingPanel: View {
     let video: DouyinVideo
+    let stream: VideoStream
     let progress: Double
     let onCancel: () -> Void
 
@@ -224,7 +225,7 @@ struct DownloadingPanel: View {
                     .foregroundStyle(Theme.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Text("@\(video.displayAuthor) · \(video.durationText) · \(video.bestStream.resolutionText) \(video.bestStream.codec.uppercased())")
+                Text("@\(video.displayAuthor) · \(video.durationText) · \(stream.resolutionText) \(stream.codec.uppercased())")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.inkTertiary)
             }
@@ -242,7 +243,7 @@ struct DownloadingPanel: View {
                 }
                 ProgressTrack(progress: progress)
                 HStack {
-                    Text("\(Formatting.bytes(Int(Double(video.bestStream.sizeBytes) * progress))) / \(Formatting.bytes(video.bestStream.sizeBytes))")
+                    Text("\(Formatting.bytes(Int(Double(stream.sizeBytes) * progress))) / \(Formatting.bytes(stream.sizeBytes))")
                         .font(.system(size: 11.5))
                         .monospacedDigit()
                         .foregroundStyle(Theme.inkTertiary)

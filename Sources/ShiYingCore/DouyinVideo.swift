@@ -11,6 +11,8 @@ public struct VideoStream: Equatable, Sendable {
 
     public var url: URL { urls[0] }
     public var pixelCount: Int { width * height }
+    /// 抖音竖屏 1080×1920 记作 1080p，按短边对齐常用档位。
+    public var shortSide: Int { min(width, height) }
     public var isHEVC: Bool { codec == "h265" }
     public var resolutionText: String { "\(width)×\(height)" }
 }
@@ -24,6 +26,12 @@ public struct DouyinVideo: Equatable, Sendable {
 
     public var bestStream: VideoStream { streams[0] }
     public var durationText: String { Formatting.duration(milliseconds: durationMS) }
+
+    /// 按用户选择取流：优先不高于目标档位的最高画质；作品没有更低档位时退回最低档。
+    public func stream(for quality: VideoQuality) -> VideoStream {
+        guard let target = quality.shortSide else { return bestStream }
+        return streams.first { $0.shortSide <= target } ?? streams.last ?? bestStream
+    }
     public var baseName: String {
         FileNaming.baseName(author: author, description: description, awemeID: awemeID)
     }

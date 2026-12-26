@@ -24,3 +24,6 @@ DerivedData/
 .agent/
 .dsh/
 .dsh-geo/
+
+# DMG 窗口布局模板（CI 的 Finder 不可用时回退）
+!scripts/dmg-template.DS_Store
