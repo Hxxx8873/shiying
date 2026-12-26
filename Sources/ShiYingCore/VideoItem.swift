@@ -17,13 +17,29 @@ public struct VideoStream: Equatable, Sendable {
     public var resolutionText: String { "\(width)×\(height)" }
 }
 
-public struct DouyinVideo: Equatable, Sendable {
-    public let awemeID: String
+/// 一次解析得到的视频：抖音与哔哩哔哩共用同一套元数据和候选流。
+public struct VideoItem: Equatable, Sendable {
+    public let source: VideoSource
+    public let id: String
     public let description: String
     public let author: String
     public let durationMS: Double
     public let streams: [VideoStream]
+    public let coverURL: URL?
 
+    public init(source: VideoSource = .douyin, id: String, description: String, author: String,
+                durationMS: Double, streams: [VideoStream], coverURL: URL? = nil) {
+        self.source = source
+        self.id = id
+        self.description = description
+        self.author = author
+        self.durationMS = durationMS
+        self.streams = streams
+        self.coverURL = coverURL
+    }
+
+    /// 抖音作品沿用 awemeID 的叫法，保留旧字段兼容。
+    public var awemeID: String { id }
     public var bestStream: VideoStream { streams[0] }
     public var durationText: String { Formatting.duration(milliseconds: durationMS) }
 
@@ -33,12 +49,22 @@ public struct DouyinVideo: Equatable, Sendable {
         return streams.first { $0.shortSide <= target } ?? streams.last ?? bestStream
     }
     public var baseName: String {
-        FileNaming.baseName(author: author, description: description, awemeID: awemeID)
+        FileNaming.baseName(author: author, description: description, awemeID: id, source: source)
+    }
+    public var displayTitle: String {
+        let title = FileNaming.cleanTitle(description)
+        return title.isEmpty ? "\(source.fallbackTitlePrefix)-\(id)" : title
+    }
+    public var displayAuthor: String {
+        author.isEmpty ? source.fallbackAuthor : author
     }
 }
 
+/// 旧名字保留给既有调用方与测试。
+public typealias DouyinVideo = VideoItem
+
 public enum DouyinVideoParser {
-    public static func parse(detail: [String: Any], awemeID: String) throws -> DouyinVideo {
+    public static func parse(detail: [String: Any], awemeID: String) throws -> VideoItem {
         let images = (detail["images"] as? [Any])?.isEmpty == false
         guard let video = detail["video"] as? [String: Any] else {
             throw images ? ShiYingError.notAVideo : ShiYingError.noVideoStream
@@ -51,12 +77,28 @@ public enum DouyinVideoParser {
         let author = (detail["author"] as? [String: Any])?["nickname"] as? String ?? ""
         var durationMS = number(detail["duration"])
         if durationMS <= 0 { durationMS = number(video["duration"]) }
-        return DouyinVideo(
-            awemeID: awemeID,
+        return VideoItem(
+            source: .douyin,
+            id: awemeID,
             description: description,
             author: author,
             durationMS: durationMS,
-            streams: streams)
+            streams: streams,
+            coverURL: coverURL(from: video))
+    }
+
+    static func coverURL(from video: [String: Any]) -> URL? {
+        for key in ["origin_cover", "cover", "dynamic_cover"] {
+            guard let entry = video[key] as? [String: Any],
+                  let list = entry["url_list"] as? [String] else { continue }
+            for raw in list {
+                if let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
+                   scheme == "http" || scheme == "https", url.host != nil {
+                    return url
+                }
+            }
+        }
+        return nil
     }
 
     static func collectStreams(from video: [String: Any]) -> [VideoStream] {

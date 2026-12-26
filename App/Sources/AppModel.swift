@@ -232,14 +232,3 @@ final class AppModel: ObservableObject {
         }
     }
 }
-
-extension DouyinVideo {
-    var displayTitle: String {
-        let title = FileNaming.cleanTitle(description)
-        return title.isEmpty ? "抖音视频-\(awemeID)" : title
-    }
-
-    var displayAuthor: String {
-        author.isEmpty ? "抖音用户" : author
-    }
-}
