@@ -14,14 +14,14 @@ struct PrimaryButtonStyle: ButtonStyle {
         @State private var hovering = false
 
         var body: some View {
-            let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
             configuration.label
                 .font(.system(size: compact ? 13 : 13.5, weight: .semibold))
                 .foregroundStyle(Theme.onAccent)
-                .padding(.horizontal, compact ? 14 : 16)
+                .padding(.horizontal, compact ? 16 : 20)
                 .frame(height: compact ? 32 : 36)
                 .background(shape.fill(hovering && enabled ? Theme.accentHover : Theme.accent))
-                .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.36)
+                .opacity(enabled ? (configuration.isPressed ? 0.82 : 1) : 0.32)
                 .animation(.easeOut(duration: 0.12), value: hovering)
                 .onHover { hovering = $0 }
         }
@@ -42,15 +42,15 @@ struct SecondaryButtonStyle: ButtonStyle {
         @State private var hovering = false
 
         var body: some View {
-            let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
             configuration.label
                 .font(.system(size: compact ? 13 : 13.5, weight: .medium))
-                .foregroundStyle(hovering && enabled ? Theme.ink : Theme.ink.opacity(0.9))
-                .padding(.horizontal, compact ? 13 : 15)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, compact ? 14 : 17)
                 .frame(height: compact ? 32 : 36)
-                .background(shape.fill(Color.white.opacity(hovering && enabled ? 0.09 : 0.055)))
-                .overlay(shape.stroke(Color.white.opacity(hovering && enabled ? 0.14 : 0.085), lineWidth: 1))
-                .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
+                .background(shape.fill(hovering && enabled ? Theme.tint : Color.clear))
+                .overlay(shape.stroke(Theme.lineStrong, lineWidth: 1))
+                .opacity(enabled ? (configuration.isPressed ? 0.72 : 1) : 0.4)
                 .animation(.easeOut(duration: 0.12), value: hovering)
                 .onHover { hovering = $0 }
         }
@@ -76,12 +76,12 @@ struct TextButtonStyle: ButtonStyle {
             configuration.label
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(hovering && enabled ? Theme.ink : tint)
-                .padding(.horizontal, 7)
-                .frame(height: 24)
+                .padding(.horizontal, 8)
+                .frame(height: 26)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color.white.opacity(hovering && enabled ? 0.07 : 0)))
-                .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+                        .fill(Theme.ink.opacity(hovering && enabled ? 0.06 : 0)))
+                .opacity(enabled ? (configuration.isPressed ? 0.65 : 1) : 0.4)
                 .animation(.easeOut(duration: 0.12), value: hovering)
                 .onHover { hovering = $0 }
         }
@@ -103,11 +103,62 @@ struct IconButton: View {
                 .frame(width: 28, height: 28)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color.white.opacity(hovering ? 0.07 : 0)))
+                        .fill(Theme.ink.opacity(hovering ? 0.06 : 0)))
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help(help)
+    }
+}
+
+/// 印章式字标：一个朱砂方印，里面是“影”。
+struct SealMark: View {
+    var size: CGFloat = 30
+
+    var body: some View {
+        Text("影")
+            .font(.songti(size * 0.56, black: true))
+            .foregroundStyle(Theme.sealInk)
+            .frame(width: size, height: size)
+            .background(
+                RoundedRectangle(cornerRadius: size * 0.17, style: .continuous)
+                    .fill(Theme.accent))
+    }
+}
+
+struct ProgressRail: View {
+    let progress: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            let clamped = min(max(progress, 0), 1)
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Theme.hairline)
+                Rectangle()
+                    .fill(Theme.accent)
+                    .frame(width: geo.size.width * clamped)
+            }
+        }
+        .frame(height: 3)
+        .animation(.easeOut(duration: 0.25), value: progress)
+    }
+}
+
+/// 面板通用的“一张纸”：圆角、细线、没有渐变和玻璃。
+struct SheetBackground: ViewModifier {
+    var stroke: Color = Theme.hairline
+
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.sheet))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(stroke, lineWidth: 1))
+            .shadow(color: Color.black.opacity(0.025), radius: 2, y: 1)
+    }
+}
+
+extension View {
+    func sheet(stroke: Color = Theme.hairline) -> some View {
+        modifier(SheetBackground(stroke: stroke))
     }
 }
 

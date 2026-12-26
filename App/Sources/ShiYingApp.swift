@@ -18,7 +18,7 @@ struct ShiYingApp: App {
     var body: some Scene {
         WindowGroup("拾影") {
             RootView()
-                .frame(minWidth: 760, idealWidth: 1040, minHeight: 480, idealHeight: 600)
+                .frame(minWidth: 800, idealWidth: 1000, minHeight: 560, idealHeight: 660)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
