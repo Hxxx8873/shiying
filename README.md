@@ -225,18 +225,6 @@ dotnet run --project windows/ShiYing.Tests/ShiYing.Tests.csproj -c Release   # W
 - macOS 构建为 ad-hoc 签名，未做 Apple 公证；Windows 构建未签名。
 - 页面为中文，仅深色主题。
 
-## Roadmap
-
-- [x] 自选保存分辨率（App / macOS CLI / Windows）
-- [x] 带自定义背景的拖拽式 DMG 安装包
-- [x] Windows 版（Core + CLI + WinForms 界面）
-- [x] 审查通过后自动发布 GitHub Release
-- [ ] 批量粘贴多个链接与并发下载队列
-- [ ] 可选仅下载音频（导出 mp3）
-- [ ] 中英双语界面、浅色主题
-- [ ] macOS 开发者签名与公证、Windows 代码签名
-- [ ] 更多链接形态与作品类型
-
 ## 致谢
 
 - 以及所有让抖音无水印解析变得可行的开源研究。
