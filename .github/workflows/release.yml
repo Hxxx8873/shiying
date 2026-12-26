@@ -15,7 +15,7 @@ concurrency:
 jobs:
   review:
     name: 审查（离线测试 + 发布构建）
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Swift version
@@ -32,9 +32,12 @@ jobs:
         run: bash -n scripts/build-app.sh scripts/make-dmg.sh
 
   macos:
-    name: macOS 安装包（DMG）
+    name: macOS 安装包（DMG，Apple Silicon）
     needs: review
-    runs-on: macos-15
+    runs-on: macos-15-intel
+    env:
+      # Intel runner 交叉编译 arm64，转写 Info.plist 的产物可执行文件仍是 Apple Silicon 原生
+      SHIYING_ARCH: arm64
     steps:
       - uses: actions/checkout@v4
       - name: Build DMG
