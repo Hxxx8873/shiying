@@ -29,7 +29,15 @@
 
 目前只提供 **Apple Silicon（arm64）** 版本，要求 macOS 13 及以上；本仓库在 macOS 15.8.4（arm64）、Swift 6.1.2 命令行工具链下构建与验证。
 
-### 直接使用构建产物
+### 下载预编译版本
+
+在 [GitHub Releases](https://github.com/Hxxx8873/shiying/releases/latest) 下载 `ShiYing-1.0.0-arm64.zip`，解压得到 `拾影.app`，拖入「应用程序」即可。下载的 App 采用 ad-hoc 签名、未经 Apple 公证，首次打开若被 Gatekeeper 拦截，请右键「打开」，或执行：
+
+```bash
+xattr -dr com.apple.quarantine /Applications/拾影.app
+```
+
+### 直接使用本地构建产物
 
 ```bash
 open build/拾影.app
