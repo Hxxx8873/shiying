@@ -1,0 +1,132 @@
+import Foundation
+
+public struct VideoStream: Equatable, Sendable {
+    public let urls: [URL]
+    public let width: Int
+    public let height: Int
+    public let bitrate: Int
+    public let sizeBytes: Int
+    public let codec: String
+    public let gearName: String
+
+    public var url: URL { urls[0] }
+    public var pixelCount: Int { width * height }
+    public var isHEVC: Bool { codec == "h265" }
+    public var resolutionText: String { "\(width)×\(height)" }
+}
+
+public struct DouyinVideo: Equatable, Sendable {
+    public let awemeID: String
+    public let description: String
+    public let author: String
+    public let durationMS: Double
+    public let streams: [VideoStream]
+
+    public var bestStream: VideoStream { streams[0] }
+    public var durationText: String { Formatting.duration(milliseconds: durationMS) }
+    public var baseName: String {
+        FileNaming.baseName(author: author, description: description, awemeID: awemeID)
+    }
+}
+
+public enum DouyinVideoParser {
+    public static func parse(detail: [String: Any], awemeID: String) throws -> DouyinVideo {
+        let images = (detail["images"] as? [Any])?.isEmpty == false
+        guard let video = detail["video"] as? [String: Any] else {
+            throw images ? ShiYingError.notAVideo : ShiYingError.noVideoStream
+        }
+        let streams = collectStreams(from: video)
+        guard !streams.isEmpty else {
+            throw images ? ShiYingError.notAVideo : ShiYingError.noVideoStream
+        }
+        let description = detail["desc"] as? String ?? ""
+        let author = (detail["author"] as? [String: Any])?["nickname"] as? String ?? ""
+        var durationMS = number(detail["duration"])
+        if durationMS <= 0 { durationMS = number(video["duration"]) }
+        return DouyinVideo(
+            awemeID: awemeID,
+            description: description,
+            author: author,
+            durationMS: durationMS,
+            streams: streams)
+    }
+
+    static func collectStreams(from video: [String: Any]) -> [VideoStream] {
+        let videoWidth = integer(video["width"])
+        let videoHeight = integer(video["height"])
+        var raw: [VideoStream] = []
+
+        for entry in video["bit_rate"] as? [[String: Any]] ?? [] {
+            guard (entry["format"] as? String)?.lowercased() == "mp4",
+                  let play = entry["play_addr"] as? [String: Any],
+                  let stream = makeStream(
+                    play: play,
+                    videoWidth: videoWidth,
+                    videoHeight: videoHeight,
+                    bitrate: integer(entry["bit_rate"]),
+                    hevc: flag(entry["is_h265"]) || flag(entry["is_bytevc1"]),
+                    gearName: entry["gear_name"] as? String ?? "")
+            else { continue }
+            raw.append(stream)
+        }
+        if let play = video["play_addr"] as? [String: Any],
+           let stream = makeStream(
+            play: play,
+            videoWidth: videoWidth,
+            videoHeight: videoHeight,
+            bitrate: 0,
+            hevc: flag(video["is_h265"]) || flag(video["is_bytevc1"]),
+            gearName: "play_addr") {
+            raw.append(stream)
+        }
+
+        var seen = Set<String>()
+        var unique: [VideoStream] = []
+        for stream in raw {
+            let key = stream.sizeBytes > 0
+                ? "\(stream.width)x\(stream.height)-\(stream.sizeBytes)-\(stream.codec)"
+                : "\(stream.width)x\(stream.height)-\(stream.bitrate)-\(stream.codec)"
+            if seen.insert(key).inserted { unique.append(stream) }
+        }
+        return unique.sorted { lhs, rhs in
+            if lhs.pixelCount != rhs.pixelCount { return lhs.pixelCount > rhs.pixelCount }
+            if lhs.isHEVC != rhs.isHEVC { return !lhs.isHEVC }
+            if lhs.bitrate != rhs.bitrate { return lhs.bitrate > rhs.bitrate }
+            return lhs.sizeBytes > rhs.sizeBytes
+        }
+    }
+
+    private static func makeStream(play: [String: Any], videoWidth: Int, videoHeight: Int,
+                                   bitrate: Int, hevc: Bool, gearName: String) -> VideoStream? {
+        let urls = ((play["url_list"] as? [String]) ?? []).compactMap { URL(string: $0) }.filter {
+            guard let scheme = $0.scheme?.lowercased() else { return false }
+            return (scheme == "http" || scheme == "https") && $0.host != nil
+        }
+        guard !urls.isEmpty else { return nil }
+        let width = integer(play["width"])
+        let height = integer(play["height"])
+        return VideoStream(
+            urls: urls,
+            width: width > 0 ? width : videoWidth,
+            height: height > 0 ? height : videoHeight,
+            bitrate: bitrate,
+            sizeBytes: integer(play["data_size"]),
+            codec: hevc ? "h265" : "h264",
+            gearName: gearName)
+    }
+
+    private static func number(_ value: Any?) -> Double {
+        (value as? NSNumber)?.doubleValue ?? Double(value as? String ?? "") ?? 0
+    }
+
+    private static func integer(_ value: Any?) -> Int {
+        (value as? NSNumber)?.intValue ?? Int(value as? String ?? "") ?? 0
+    }
+
+    private static func flag(_ value: Any?) -> Bool {
+        if let bool = value as? Bool { return bool }
+        if let number = value as? NSNumber { return number.boolValue }
+        if let text = value as? String { return text == "1" || text.lowercased() == "true" }
+        return false
+    }
+}
