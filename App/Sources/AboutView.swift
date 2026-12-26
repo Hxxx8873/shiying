@@ -7,52 +7,58 @@ struct AboutView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(nsImage: NSApplication.shared.applicationIconImage)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 80, height: 80)
+            SealMark(size: 44)
                 .padding(.top, 30)
 
             Text("拾影")
-                .font(.system(size: 19, weight: .semibold))
+                .font(.songti(27, black: true))
                 .foregroundStyle(Theme.ink)
                 .padding(.top, 14)
 
             Text("版本 \(ShiYingInfo.version)")
-                .font(.system(size: 12))
+                .font(.monoLabel(11))
                 .foregroundStyle(Theme.inkTertiary)
-                .padding(.top, 3)
+                .padding(.top, 4)
 
-            Text("将抖音视频保存到本地。\n粘贴分享链接或文案，自选分辨率保存。")
+            Text("把喜欢的视频，干净地留在本地。\n抖音、哔哩哔哩的分享链接都可以。")
                 .font(.system(size: 12.5))
                 .foregroundStyle(Theme.inkSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 16)
-                .padding(.horizontal, 28)
+                .padding(.top, 18)
+                .padding(.horizontal, 30)
 
-            Text("开发者：Hxxx")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.inkSecondary)
-                .padding(.top, 12)
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(height: 1)
+                .padding(.horizontal, 30)
+                .padding(.top, 20)
 
-            Spacer(minLength: 16)
+            HStack(spacing: 0) {
+                Text("开发者：Hxxx")
+                Spacer()
+                Text("GPLv3")
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(Theme.inkTertiary)
+            .padding(.horizontal, 34)
+            .padding(.top, 12)
 
-            Text("GPLv3  ·  © 2026 拾影 contributors")
+            Text("© 2026 拾影 contributors")
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.inkTertiary)
+                .padding(.top, 4)
 
             Button("好") {
                 onClose()
             }
             .buttonStyle(PrimaryButtonStyle(compact: true))
             .keyboardShortcut(.defaultAction)
-            .padding(.top, 16)
+            .padding(.top, 18)
             .padding(.bottom, 24)
         }
-        .frame(width: 320, height: 352)
-        .background(AppBackground())
-        .preferredColorScheme(.dark)
+        .frame(width: 340, height: 392)
+        .background(Theme.canvas)
     }
 }
