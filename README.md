@@ -4,7 +4,7 @@
 
 拾影是一款抖音视频下载器，同时提供 **macOS（Apple Silicon 原生）** 与 **Windows（x64，WinForms）** 版本：把复制来的抖音分享链接（或整段分享文案）粘进去，自动解析作品，自选分辨率后一键保存为 `作者 - 标题.mp4`。
 
-它来自拾音 1.0 / 2.0 的工程积累——拾音解决的是「抖音原声」，拾影解决的是「抖音视频」。应用本身无第三方依赖、不需要 Python、ffmpeg 或浏览器，下载一切都在本机完成。
+应用本身无第三方依赖、不需要 Python、ffmpeg 或浏览器，下载一切都在本机完成。
 
 ![拾影下载成功界面](docs/screenshot-success.jpg)
 
@@ -232,14 +232,13 @@ dotnet run --project windows/ShiYing.Tests/ShiYing.Tests.csproj -c Release   # W
 - [x] Windows 版（Core + CLI + WinForms 界面）
 - [x] 审查通过后自动发布 GitHub Release
 - [ ] 批量粘贴多个链接与并发下载队列
-- [ ] 可选仅下载音频（复用拾音经验，导出 mp3）
+- [ ] 可选仅下载音频（导出 mp3）
 - [ ] 中英双语界面、浅色主题
 - [ ] macOS 开发者签名与公证、Windows 代码签名
 - [ ] 更多链接形态与作品类型
 
 ## 致谢
 
-- 拾音（ShiYin）：抖音原声提取器的解析、签名与交互经验。
 - 以及所有让抖音无水印解析变得可行的开源研究。
 
 ## 许可证
