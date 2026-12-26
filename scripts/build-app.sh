@@ -8,7 +8,7 @@ APP_NAME="拾影"
 APP_DIR="${1:-$ROOT/build/$APP_NAME.app}"
 CONFIG="release"
 
-echo "==> 编译 App（$CONFIG，arm64）"
+echo "==> 编译 App（${CONFIG}，arm64）"
 swift build -c "$CONFIG" --product ShiYingApp
 
 BIN_DIR="$(swift build -c "$CONFIG" --product ShiYingApp --show-bin-path)"
