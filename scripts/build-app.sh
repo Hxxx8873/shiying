@@ -8,15 +8,15 @@ APP_NAME="拾影"
 APP_DIR="${1:-$ROOT/build/$APP_NAME.app}"
 CONFIG="release"
 
-ARCH_FLAGS=()
+BUILD_ARGS=(-c "$CONFIG")
 if [ -n "${SHIYING_ARCH:-}" ]; then
-    ARCH_FLAGS=(--arch "$SHIYING_ARCH")
+    BUILD_ARGS+=(--arch "$SHIYING_ARCH")
 fi
 
 echo "==> 编译 App（${CONFIG}，${SHIYING_ARCH:-本机架构}）"
-swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product ShiYingApp
+swift build "${BUILD_ARGS[@]}" --product ShiYingApp
 
-BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product ShiYingApp --show-bin-path)"
+BIN_DIR="$(swift build "${BUILD_ARGS[@]}" --product ShiYingApp --show-bin-path)"
 
 echo "==> 组装 $APP_DIR"
 rm -rf "$APP_DIR"
