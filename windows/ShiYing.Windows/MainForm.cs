@@ -61,7 +61,7 @@ internal sealed class MainForm : Form
         // —— 头：印章、字标、关于、保存目录 ——
         _seal = new SealMark(30) { Location = new Point(96, 39) };
         _wordmark = MakeLabel("拾影", Theme.Serif(16f, true), Theme.Ink);
-        _subtitle = MakeLabel("抖音 · 哔哩哔哩", Theme.Font(7.5f), Theme.InkTertiary);
+        _subtitle = MakeLabel("抖音、哔哩哔哩视频解析", Theme.Font(7.5f), Theme.InkTertiary);
 
         int titleH = _wordmark.PreferredSize.Height;
         int subH = _subtitle.PreferredSize.Height;

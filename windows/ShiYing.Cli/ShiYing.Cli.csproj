@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>1.5.0</Version>
+    <Version>1.5.1</Version>
     <Product>拾影</Product>
     <Company>Hxxx</Company>
     <Copyright>GPLv3 · © 2026 拾影 contributors</Copyright>
