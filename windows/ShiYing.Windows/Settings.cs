@@ -85,6 +85,8 @@ internal sealed class RecentRecord
     public long SizeBytes { get; set; }
     public string DownloadedAt { get; set; } = "";
     public string Quality { get; set; } = "";
+    public string CoverURL { get; set; } = "";
+    public string DurationText { get; set; } = "";
 }
 
 internal sealed class RecentStore

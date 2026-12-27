@@ -4,7 +4,7 @@ import ShiYingCore
 @main
 struct ShiYingCLI {
     static let usage = """
-    拾影 ShiYing \(ShiYingInfo.version) — 抖音视频下载器
+    拾影 ShiYing \(ShiYingInfo.version) — 抖音 / 哔哩哔哩视频下载器
 
     用法：
       shiying [download] <链接或整段分享文案> [--out <目录>] [--resolution <画质>] [--json]
@@ -21,6 +21,10 @@ struct ShiYingCLI {
     示例：
       shiying "3.51 uFu:/ ... https://v.douyin.com/xxxx/"
       shiying info https://www.douyin.com/video/7719467160490555456
+      shiying "https://www.bilibili.com/video/BV1ZfSszkEgj"
+      shiying info https://b23.tv/xxxx
+
+    B 站游客态最高 720P；更高画质需要登录，当前版本暂不支持。
     """
 
     static func main() async {
@@ -72,12 +76,12 @@ struct ShiYingCLI {
         }
 
         let input = inputParts.joined(separator: " ")
-        guard !input.isEmpty else { fail("缺少抖音链接或分享文案", code: 2) }
-        guard !DouyinLink.extractInputs(from: input).isEmpty else {
+        guard !input.isEmpty else { fail("缺少视频链接或分享文案", code: 2) }
+        guard VideoSource.detect(in: input) != nil else {
             fail(ShiYingError.invalidLink.errorDescription ?? "无效链接")
         }
 
-        let client = DouyinClient()
+        let client = MediaClient()
         do {
             let video = try await client.fetchVideo(link: input) { status in
                 if !jsonOutput {
@@ -126,8 +130,9 @@ struct ShiYingCLI {
         }
     }
 
-    static func printInfo(_ video: DouyinVideo) {
+    static func printInfo(_ video: VideoItem) {
         let title = FileNaming.cleanTitle(video.description)
+        print("平台：\(video.source.displayName)")
         print("标题：\(title.isEmpty ? "（无）" : title)")
         print("作者：\(video.author.isEmpty ? "未知" : video.author)")
         print("时长：\(video.durationText)")
@@ -145,10 +150,12 @@ struct ShiYingCLI {
         return "\(stream.width)×\(stream.height) \(mbps) \(Formatting.bytes(stream.sizeBytes))"
     }
 
-    static func infoObject(_ video: DouyinVideo, quality: VideoQuality, file: URL?, fileSize: Int?) -> [String: Any] {
+    static func infoObject(_ video: VideoItem, quality: VideoQuality, file: URL?, fileSize: Int?) -> [String: Any] {
         let best = video.bestStream
         let selected = video.stream(for: quality)
         var object: [String: Any] = [
+            "source": video.source.rawValue,
+            "id": video.id,
             "awemeId": video.awemeID,
             "title": FileNaming.cleanTitle(video.description),
             "description": video.description,
@@ -165,6 +172,7 @@ struct ShiYingCLI {
                 "urls": best.urls.map(\.absoluteString),
             ] as [String: Any],
             "streamCount": video.streams.count,
+            "coverUrl": video.coverURL?.absoluteString ?? NSNull(),
             "requestedQuality": quality.rawValue,
             "selectedStream": [
                 "width": selected.width,

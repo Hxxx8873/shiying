@@ -12,6 +12,7 @@ struct DownloadRecord: Codable, Identifiable, Equatable {
     let resolution: String
     let codec: String
     let date: Date
+    var coverURL: String? = nil
 
     var url: URL { URL(fileURLWithPath: path) }
     var fileName: String { url.lastPathComponent }
@@ -22,7 +23,7 @@ final class AppModel: ObservableObject {
     enum Phase: Equatable {
         case idle
         case resolving(message: String)
-        case downloading(video: DouyinVideo, stream: VideoStream, progress: Double)
+        case downloading(video: VideoItem, stream: VideoStream, progress: Double)
         case success(DownloadRecord)
         case failure(message: String)
     }
@@ -36,7 +37,7 @@ final class AppModel: ObservableObject {
     }
     @Published private(set) var destinationDirectory: URL
 
-    private let client = DouyinClient()
+    private let client = MediaClient()
     private var task: Task<Void, Never>?
     private var lastSubmitted = ""
 
@@ -78,7 +79,7 @@ final class AppModel: ObservableObject {
     }
 
     var canSubmit: Bool {
-        !isBusy && !DouyinLink.extractInputs(from: inputText).isEmpty
+        !isBusy && VideoSource.detect(in: inputText) != nil
     }
 
     var destinationLabel: String {
@@ -93,7 +94,7 @@ final class AppModel: ObservableObject {
         guard !isBusy else { return }
         guard let raw = NSPasteboard.general.string(forType: .string),
               !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            inputError = "剪贴板里没有文字，先在抖音复制分享链接"
+            inputError = "剪贴板里没有文字，先复制分享链接"
             return
         }
         inputText = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -105,11 +106,11 @@ final class AppModel: ObservableObject {
         guard !isBusy else { return }
         let text = (rawText ?? inputText).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
-            inputError = "先粘贴抖音分享链接或整段分享文案"
+            inputError = "先粘贴抖音或哔哩哔哩的分享链接或文案"
             return
         }
-        guard let link = DouyinLink.extractInputs(from: text).first else {
-            inputError = "没有识别到抖音链接。支持 v.douyin.com 短链、www.douyin.com/video/… 链接或作品 ID"
+        guard VideoSource.detect(in: text) != nil else {
+            inputError = "没有识别到链接。支持抖音分享文案、v.douyin.com 短链，以及 bilibili.com/video/BV… 或 b23.tv 短链"
             phase = .idle
             return
         }
@@ -119,7 +120,7 @@ final class AppModel: ObservableObject {
         task?.cancel()
         let chosenQuality = quality
         task = Task { [weak self] in
-            await self?.run(link: link, quality: chosenQuality)
+            await self?.run(link: text, quality: chosenQuality)
         }
     }
 
@@ -205,7 +206,8 @@ final class AppModel: ObservableObject {
                 durationText: video.durationText,
                 resolution: stream.resolutionText,
                 codec: stream.codec.uppercased(),
-                date: Date())
+                date: Date(),
+                coverURL: video.coverURL?.absoluteString)
             remember(record)
             phase = .success(record)
         } catch is CancellationError {
@@ -230,16 +232,5 @@ final class AppModel: ObservableObject {
         if let data = try? JSONEncoder().encode(recent) {
             UserDefaults.standard.set(data, forKey: Self.recentKey)
         }
-    }
-}
-
-extension DouyinVideo {
-    var displayTitle: String {
-        let title = FileNaming.cleanTitle(description)
-        return title.isEmpty ? "抖音视频-\(awemeID)" : title
-    }
-
-    var displayAuthor: String {
-        author.isEmpty ? "抖音用户" : author
     }
 }

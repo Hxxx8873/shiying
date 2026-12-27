@@ -1,81 +1,110 @@
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
 using ShiYing.Core;
 
 namespace ShiYing.Windows;
 
+/// <summary>关于：像一张小卡片，和主窗口一样是纸与朱砂。</summary>
 internal sealed class AboutForm : Form
 {
+    private readonly ActionButton _ok;
+    private readonly SealMark _seal;
+
     public AboutForm()
     {
         Text = "关于拾影";
-        ClientSize = new Size(380, 372);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        ClientSize = new Size(340, 392);
+        FormBorderStyle = FormBorderStyle.None;
+        StartPosition = FormStartPosition.CenterParent;
+        ShowInTaskbar = false;
         MaximizeBox = false;
         MinimizeBox = false;
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent;
-        BackColor = Theme.BackgroundBottom;
-        ForeColor = Theme.TextPrimary;
+        BackColor = Theme.Sheet;
+        ForeColor = Theme.Ink;
         Font = Theme.Font(9.5f);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        AutoScaleDimensions = new SizeF(96f, 96f);
+        AutoScaleMode = AutoScaleMode.None;
+        DoubleBuffered = true;
+        KeyPreview = true;
 
-        var logo = new RoundedPanel
-        {
-            Bounds = new Rectangle(158, 28, 64, 64),
-            Radius = 18,
-            FillColor = Theme.Accent,
-            BorderWidth = 0,
-            Backdrop = Theme.BackgroundBottom,
-            BackColor = Theme.Accent,
-        };
-        logo.Controls.Add(new Label
-        {
-            Text = "影",
-            Font = Theme.Font(24f, FontStyle.Bold),
-            ForeColor = Theme.AccentInk,
-            BackColor = Theme.Accent,
-            AutoSize = false,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Bounds = new Rectangle(0, 0, 64, 64),
-        });
-        Controls.Add(logo);
+        Region = new Region(Theme.RoundedRect(new RectangleF(0, 0, Width, Height), 10f));
 
-        Controls.Add(MakeLabel("拾影", 18f, Theme.TextPrimary, FontStyle.Bold, new Rectangle(0, 104, 380, 34), ContentAlignment.MiddleCenter));
-        Controls.Add(MakeLabel("抖音视频下载器", 9.5f, Theme.TextMuted, FontStyle.Regular, new Rectangle(0, 138, 380, 22), ContentAlignment.MiddleCenter));
-        Controls.Add(MakeLabel($"版本 {ShiYingInfo.Version}", 10f, Theme.Accent, FontStyle.Bold, new Rectangle(0, 168, 380, 24), ContentAlignment.MiddleCenter));
+        _seal = new SealMark(34) { Location = new Point((Width - 34) / 2, 28) };
+        Controls.Add(_seal);
 
-        var divider = new Panel { Bounds = new Rectangle(40, 204, 300, 1), BackColor = Theme.CardBorder };
-        Controls.Add(divider);
-
-        Controls.Add(MakeLabel($"开发者：{ShiYingInfo.Author}", 9.5f, Theme.TextPrimary, FontStyle.Regular, new Rectangle(0, 218, 380, 24), ContentAlignment.MiddleCenter));
-        Controls.Add(MakeLabel($"开源许可：{ShiYingInfo.License}", 9.5f, Theme.TextPrimary, FontStyle.Regular, new Rectangle(0, 242, 380, 24), ContentAlignment.MiddleCenter));
-        Controls.Add(MakeLabel("复制抖音分享链接，选择分辨率，一键下载高清视频。", 9f, Theme.TextMuted, FontStyle.Regular, new Rectangle(0, 276, 380, 22), ContentAlignment.MiddleCenter));
-
-        var ok = new RoundedButton
-        {
-            Text = "确定",
-            Bounds = new Rectangle(140, 316, 100, 36),
-            Radius = 10,
-            BackColor = Theme.BackgroundBottom,
-            DialogResult = DialogResult.OK,
-        };
-        ok.StylePrimary(9.5f);
-        ok.BackColor = Theme.BackgroundBottom;
-        Controls.Add(ok);
-        AcceptButton = ok;
-        CancelButton = ok;
+        _ok = new ActionButton("好", ButtonKind.Primary, true) { Surface = Theme.Sheet };
+        _ok.DialogResult = DialogResult.OK;
+        _ok.Location = new Point((Width - _ok.Width) / 2, Height - 16 - _ok.Height);
+        Controls.Add(_ok);
+        AcceptButton = _ok;
+        CancelButton = _ok;
     }
 
-    private static Label MakeLabel(string text, float size, Color color, FontStyle style, Rectangle bounds, ContentAlignment align) => new()
+    protected override CreateParams CreateParams
     {
-        Text = text,
-        Font = Theme.Font(size, style),
-        ForeColor = color,
-        BackColor = Theme.BackgroundBottom,
-        AutoSize = false,
-        TextAlign = align,
-        Bounds = bounds,
-        UseMnemonic = false,
-    };
+        get
+        {
+            CreateParams cp = base.CreateParams;
+            cp.ClassStyle |= 0x20000; // CS_DROPSHADOW
+            return cp;
+        }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        Graphics g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Theme.Sheet);
+
+        using (var border = new Pen(Theme.Hairline, 1f))
+        using (var path = Theme.RoundedRect(new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), 10f))
+            g.DrawPath(border, path);
+
+        const TextFormatFlags centered = TextFormatFlags.HorizontalCenter | TextFormatFlags.Top |
+                                         TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix |
+                                         TextFormatFlags.NoPadding;
+
+        using (var title = Theme.Serif(20.25f, true))
+            TextRenderer.DrawText(g, "拾影", title, new Rectangle(0, 64, Width, 38), Theme.Ink, centered);
+
+        using (var version = Theme.Mono(8.25f))
+            TextRenderer.DrawText(g, "版本 " + ShiYingInfo.Version, version,
+                new Rectangle(0, 103, Width, 18), Theme.InkTertiary, centered);
+
+        using (var body = Theme.Font(9f))
+            TextRenderer.DrawText(g, "把喜欢的视频，干净地留在本地。\n抖音、哔哩哔哩的分享链接都可以。", body,
+                new Rectangle(18, 126, Width - 36, 42), Theme.InkSecondary, centered);
+
+        using (var line = new Pen(Theme.Hairline, 1f))
+            g.DrawLine(line, 24, 176, Width - 24, 176);
+
+        using (var info = Theme.Font(8.4f))
+        {
+            TextRenderer.DrawText(g, "开发者：" + ShiYingInfo.Author, info,
+                new Rectangle(24, 188, Width - 48, 20), Theme.InkSecondary,
+                TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+
+            TextRenderer.DrawText(g, ShiYingInfo.License, info,
+                new Rectangle(24, 188, Width - 48, 20), Theme.InkSecondary,
+                TextFormatFlags.Right | TextFormatFlags.Top | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+
+            TextRenderer.DrawText(g, "© 2026 拾影 contributors", info,
+                new Rectangle(0, 212, Width, 20), Theme.InkTertiary, centered);
+        }
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (e.Button != MouseButtons.Left) return;
+        ReleaseCapture();
+        SendMessage(Handle, 0xA1, 0x2, 0); // WM_NCLBUTTONDOWN · HTCAPTION
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
 }

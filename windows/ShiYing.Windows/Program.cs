@@ -5,6 +5,7 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
+        Theme.DetectSystemAppearance();
         Application.SetHighDpiMode(HighDpiMode.SystemAware);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
