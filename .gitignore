@@ -27,3 +27,6 @@ DerivedData/
 
 # DMG 窗口布局模板（CI 的 Finder 不可用时回退）
 !scripts/dmg-template.DS_Store
+
+# DSH 本地索引
+.dsh-super-code/

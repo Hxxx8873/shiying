@@ -21,3 +21,18 @@ jobs:
         run: swift test
       - name: Build release
         run: swift build -c release
+
+  windows:
+    name: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Offline tests
+        run: dotnet run --project windows/ShiYing.Tests/ShiYing.Tests.csproj -c Release
+      - name: Build WinForms app and CLI
+        run: |
+          dotnet build windows/ShiYing.Windows/ShiYing.Windows.csproj -c Release
+          dotnet build windows/ShiYing.Cli/ShiYing.Cli.csproj -c Release

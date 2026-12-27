@@ -52,12 +52,12 @@ public static class FileNaming
         return Trim(sb.ToString());
     }
 
-    public static string BaseName(string author, string description, string awemeId)
+    public static string BaseName(string author, string description, string awemeId, VideoSource source = VideoSource.Douyin)
     {
         string authorName = Sanitize(author);
         string title = Sanitize(CleanTitle(description));
-        string authorPart = authorName.Length == 0 ? "抖音用户" : authorName;
-        string titlePart = title.Length == 0 ? $"抖音视频-{awemeId}" : title;
+        string authorPart = authorName.Length == 0 ? source.FallbackAuthor() : authorName;
+        string titlePart = title.Length == 0 ? $"{source.FallbackTitlePrefix()}-{awemeId}" : title;
         return TruncateUTF8(Sanitize($"{authorPart} - {titlePart}"), MaxBaseNameBytes);
     }
 

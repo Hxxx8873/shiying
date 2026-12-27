@@ -14,7 +14,7 @@ internal static class Program
     private const int ExitInterrupted = 130;
 
     private static readonly string Usage = $"""
-        拾影 ShiYing {ShiYingInfo.Version} — 抖音视频下载器
+        拾影 ShiYing {ShiYingInfo.Version} — 抖音 / 哔哩哔哩视频下载器
 
         用法：
           shiying [download] <链接或整段分享文案> [--out <目录>] [--resolution <画质>] [--json]
@@ -31,6 +31,8 @@ internal static class Program
         示例：
           shiying "3.51 uFu:/ ... https://v.douyin.com/xxxx/"
           shiying info https://www.douyin.com/video/7719467160490555456
+          shiying "https://www.bilibili.com/video/BV1xx411c7mD"
+          shiying info https://b23.tv/xxxx -r 720p
           shiying https://v.douyin.com/xxxx/ -r 720p -o D:\Videos
         """;
 
@@ -95,8 +97,8 @@ internal static class Program
         }
 
         string input = string.Join(" ", inputParts);
-        if (input.Trim().Length == 0) return Fail("缺少抖音链接或分享文案", ExitUsage);
-        if (DouyinLink.ExtractInputs(input).Count == 0) return Fail(ShiYingException.InvalidLink().Message, ExitFailure);
+        if (input.Trim().Length == 0) return Fail("缺少视频链接或分享文案", ExitUsage);
+        if (VideoSources.Detect(input) is null) return Fail(ShiYingException.InvalidLink().Message, ExitFailure);
 
         using var cts = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
@@ -107,7 +109,7 @@ internal static class Program
 
         try
         {
-            using var client = new DouyinClient();
+            using var client = new MediaClient();
             var video = await client.FetchVideoAsync(input, status =>
             {
                 if (!jsonOutput) Console.Error.WriteLine(status);
@@ -182,8 +184,9 @@ internal static class Program
         string title = FileNaming.CleanTitle(video.Description);
         Console.WriteLine($"标题：{(title.Length == 0 ? "（无）" : title)}");
         Console.WriteLine($"作者：{(video.Author.Length == 0 ? "未知" : video.Author)}");
+        Console.WriteLine($"来源：{video.Source.DisplayName()}");
         Console.WriteLine($"时长：{video.DurationText}");
-        Console.WriteLine($"作品 ID：{video.AwemeID}");
+        Console.WriteLine($"视频 ID：{video.AwemeID}");
         Console.WriteLine($"最佳画质：{StreamSummary(video.BestStream)}（{video.BestStream.GearName}）");
         var selected = video.StreamFor(quality);
         Console.WriteLine($"所选画质：{quality.Title()} → {selected.Width}×{selected.Height}（{selected.GearName}）");
@@ -220,6 +223,8 @@ internal static class Program
         bestObject["urls"] = new JsonArray(best.Urls.Select(u => (JsonNode)JsonValue.Create(u)!).ToArray());
         var obj = new JsonObject
         {
+            ["source"] = video.Source.RawValue(),
+            ["id"] = video.AwemeID,
             ["awemeId"] = video.AwemeID,
             ["title"] = FileNaming.CleanTitle(video.Description),
             ["description"] = video.Description,

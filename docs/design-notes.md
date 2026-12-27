@@ -75,3 +75,11 @@
 - 不要重新引入深色渐变、霓虹色、到处投影、圆角胶囊标签、emoji 图标。
 - 不要为每个状态新造一套卡片样式。
 - 改完在**浅色和深色**下各截一次（`screencapture -x -l <windowId> -o x.png` 得 2x 图），确认对比度与层级。
+
+## Windows（WinForms 镜像）
+
+Windows 版在 `windows/ShiYing.Windows/Theme.cs` 用了同一组色值：启动时读注册表 `AppsUseLightTheme` 决定纸面 / 暗房，之后 `Theme.Canvas`、`Sheet`、`Ink`、`Accent` 等静态色随之切换。字体回退顺序：界面用 Microsoft YaHei UI，字标 / 大字用宋体族（Source Han Serif SC → STZhongsong → SimSun），元信息用 Cascadia Mono；找不到宋体时退到雅黑而不是报错。
+
+控件全部继承 `Control` 自绘（`Controls.cs`：`SheetPanel`、`ActionButton`、`IconButton`、`SealMark`、`ProgressRail`、`StatusDot`），而不是套系统 Button 的外形。窗口固定 1000×660；同一套 30pt 边距、`InputSheet`（输入 + 目的文件夹 / 画质）、空态 / 读取中 / 下载 / 成功 / 失败四个状态面板和最近下载清单。键位改为 Windows 习惯：`Ctrl+Shift+V` 粘贴并下载、`Ctrl+Enter` 开始；成功页的按钮是「在文件夹中显示」。
+
+Windows 的字号按屏幕 DPI 取近似（约为 macOS 点值的 0.75 倍），由 `Theme.S` 换算。WinForms 界面仅完成编译检查，未在真实 Windows 桌面上人工目视校对，细节以实机为准；改主题时两边一起改。
