@@ -8,8 +8,9 @@
 
 ![拾影下载成功界面](docs/screenshot-success.jpg)
 
-## 1.5.0 更新
+## 1.5.1 更新
 
+- **副标题文案**：顶栏副标题改为「抖音、哔哩哔哩视频解析」。
 - **哔哩哔哩视频解析**：支持 `bilibili.com/video/BV…`、`av` 号、`b23.tv` / `bili2233.cn` 短链和 `BV…` 号，链接里的 `?p=N` 可定位分 P；与抖音共用一个输入框。
 - **界面重做**：宣纸 / 暗房双主题随系统浅色与深色切换；宋体字标、朱砂印章、留白和校对式进度条，下载面板带封面与时长角标（详见 [界面设计说明](docs/design-notes.md)）。
 - **分支模型**：`main` 只接受经过审批的发布 PR；功能开发在 `feat/*` 分支完成，合入 `develop` 集成。
@@ -36,17 +37,17 @@
 
 ## 安装与运行
 
-当前版本 **1.5.0**。macOS 只提供 **Apple Silicon（arm64）**，要求 macOS 13 及以上；Windows 为 **x64**（Windows 10/11，自带 .NET 8 运行时）。macOS 部分在本机 macOS 15.8.4（arm64）、Swift 6.1.2 下构建与验证。
+当前版本 **1.5.1**。macOS 只提供 **Apple Silicon（arm64）**，要求 macOS 13 及以上；Windows 为 **x64**（Windows 10/11，自带 .NET 8 运行时）。macOS 部分在本机 macOS 15.8.4（arm64）、Swift 6.1.2 下构建与验证。
 
 ### 下载预编译版本
 
-macOS 与 Windows 请到 [GitHub Releases](https://github.com/Hxxx8873/shiying/releases/latest) 下载 1.5.0。
+macOS 与 Windows 请到 [GitHub Releases](https://github.com/Hxxx8873/shiying/releases/latest) 下载 1.5.1。
 
 | 平台 | 资产 | 用法 |
 |---|---|---|
-| macOS | `ShiYing-1.5.0-macOS.dmg` | 双击打开，把「拾影.app」拖进右侧「Applications（应用程序）」文件夹，再从启动台或应用程序文件夹打开 |
-| macOS | `ShiYing-1.5.0-macOS.dmg.sha256` | DMG 的 SHA-256 校验值 |
-| Windows | `ShiYing-1.5.0-windows-x64.zip` | 解压后运行根目录 `ShiYing.exe`（图形界面）；命令行版在 `cli\shiying.exe` |
+| macOS | `ShiYing-1.5.1-macOS.dmg` | 双击打开，把「拾影.app」拖进右侧「Applications（应用程序）」文件夹，再从启动台或应用程序文件夹打开 |
+| macOS | `ShiYing-1.5.1-macOS.dmg.sha256` | DMG 的 SHA-256 校验值 |
+| Windows | `ShiYing-1.5.1-windows-x64.zip` | 解压后运行根目录 `ShiYing.exe`（图形界面）；命令行版在 `cli\shiying.exe` |
 
 ![DMG 安装窗口](docs/dmg-window.png)
 
