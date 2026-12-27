@@ -66,7 +66,7 @@ struct TopBar: View {
                 Text("拾影")
                     .font(.songti(21, black: true))
                     .foregroundStyle(Theme.ink)
-                Text("抖音 · 哔哩哔哩")
+                Text("抖音、哔哩哔哩视频解析")
                     .font(.system(size: 10, weight: .medium))
                     .tracking(0.8)
                     .foregroundStyle(Theme.inkTertiary)
