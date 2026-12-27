@@ -52,11 +52,11 @@ public sealed class ShiYingException : Exception
 
     private static string Describe(ShiYingErrorKind kind, string detail, int status) => kind switch
     {
-        ShiYingErrorKind.InvalidLink => "没找到有效的抖音视频链接，请重新复制分享链接",
-        ShiYingErrorKind.Blocked => "抖音风控拦截（403），自动重试 3 次仍未通过，等 1–2 分钟再试一次",
+        ShiYingErrorKind.InvalidLink => "没找到有效的视频链接，请粘贴抖音或哔哩哔哩的分享链接",
+        ShiYingErrorKind.Blocked => "请求被平台风控拦截，自动重试 3 次仍未通过，等 1–2 分钟再试一次",
         ShiYingErrorKind.VideoUnavailable => "未取到视频数据，可能视频已删除、设为私密或需要登录",
         ShiYingErrorKind.NotAVideo => "这是图文作品，拾影目前只下载视频",
-        ShiYingErrorKind.NoVideoStream => "该作品没有可用的 MP4 视频流",
+        ShiYingErrorKind.NoVideoStream => "该作品没有可用的视频流",
         ShiYingErrorKind.Http => $"接口返回异常（HTTP {status.ToString(CultureInfo.InvariantCulture)}）",
         ShiYingErrorKind.BadResponse => detail,
         ShiYingErrorKind.Network => $"网络请求失败：{detail}",

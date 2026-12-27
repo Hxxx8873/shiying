@@ -62,21 +62,26 @@ public sealed class DouyinVideo
     public string Author { get; }
     public double DurationMS { get; }
     public IReadOnlyList<VideoStream> Streams { get; }
+    public VideoSource Source { get; }
+    public string? CoverURL { get; }
 
-    public DouyinVideo(string awemeID, string description, string author, double durationMS, IReadOnlyList<VideoStream> streams)
+    public DouyinVideo(string awemeID, string description, string author, double durationMS,
+        IReadOnlyList<VideoStream> streams, VideoSource source = VideoSource.Douyin, string? coverURL = null)
     {
         AwemeID = awemeID;
         Description = description;
         Author = author;
         DurationMS = durationMS;
         Streams = streams;
+        Source = source;
+        CoverURL = coverURL;
     }
 
     public VideoStream BestStream => Streams[0];
 
     public string DurationText => Formatting.Duration(DurationMS);
 
-    public string BaseName => FileNaming.BaseName(Author, Description, AwemeID);
+    public string BaseName => FileNaming.BaseName(Author, Description, AwemeID, Source);
 
     public string CleanTitle => FileNaming.CleanTitle(Description);
 
@@ -85,11 +90,11 @@ public sealed class DouyinVideo
         get
         {
             string title = CleanTitle;
-            return title.Length == 0 ? $"抖音视频-{AwemeID}" : title;
+            return title.Length == 0 ? $"{Source.FallbackTitlePrefix()}-{AwemeID}" : title;
         }
     }
 
-    public string DisplayAuthor => string.IsNullOrEmpty(Author) ? "抖音用户" : Author;
+    public string DisplayAuthor => string.IsNullOrEmpty(Author) ? Source.FallbackAuthor() : Author;
 
     public VideoStream StreamFor(VideoQuality quality)
     {
@@ -124,7 +129,24 @@ public static class DouyinVideoParser
         string author = Str(Prop(Prop(detail, "author"), "nickname")) ?? "";
         double durationMs = Number(Prop(detail, "duration"));
         if (durationMs <= 0) durationMs = Number(Prop(video, "duration"));
-        return new DouyinVideo(awemeID, description, author, durationMs, streams);
+        return new DouyinVideo(awemeID, description, author, durationMs, streams,
+            VideoSource.Douyin, CoverURL(video));
+    }
+
+    private static string? CoverURL(JsonElement video)
+    {
+        foreach (string key in new[] { "origin_cover", "cover", "dynamic_cover" })
+        {
+            if (Prop(video, key) is not JsonElement entry || entry.ValueKind != JsonValueKind.Object) continue;
+            if (Prop(entry, "url_list") is not JsonElement list || list.ValueKind != JsonValueKind.Array) continue;
+            foreach (var item in list.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.String) continue;
+                string? raw = item.GetString();
+                if (raw is not null && IsHttpUrl(raw)) return raw;
+            }
+        }
+        return null;
     }
 
     public static List<VideoStream> CollectStreams(JsonElement video)

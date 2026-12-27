@@ -68,9 +68,43 @@ jobs:
             build/ShiYing-*-macOS.dmg
             build/ShiYing-*-macOS.dmg.sha256
 
+  windows:
+    name: Windows 安装包（x64）
+    needs: review
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Offline tests
+        run: dotnet run --project windows/ShiYing.Tests/ShiYing.Tests.csproj -c Release
+      - name: Publish GUI
+        run: dotnet publish windows/ShiYing.Windows/ShiYing.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o windows/publish
+      - name: Publish CLI
+        run: dotnet publish windows/ShiYing.Cli/ShiYing.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o windows/publish/cli
+      - name: Package and verify zip
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Sources/ShiYingCore/ShiYingInfo.swift -Pattern 'static let version = "([^"]+)"').Matches[0].Groups[1].Value
+          $zip = "build/ShiYing-$version-windows-x64.zip"
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          Compress-Archive -Path windows\publish\* -DestinationPath $zip -Force
+          Expand-Archive $zip -DestinationPath build\verify -Force
+          foreach ($f in @('ShiYing.exe', 'cli\shiying.exe')) {
+            if (!(Test-Path "build\verify\$f")) { throw "missing $f" }
+          }
+          if ((Get-Item build\verify\ShiYing.exe).Length -lt 1MB) { throw 'ShiYing.exe too small' }
+          Get-ChildItem build\verify | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-zip
+          if-no-files-found: error
+          path: build/ShiYing-*-windows-x64.zip
+
   publish:
     name: 发布 GitHub Release
-    needs: [review, macos]
+    needs: [review, macos, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,6 +112,10 @@ jobs:
         with:
           name: macos-dmg
           path: dist/macos
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-zip
+          path: dist/windows
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,7 +127,8 @@ jobs:
           TAG="v$VERSION"
           DMG="$(find dist/macos -type f -name 'ShiYing-*-macOS.dmg' | head -n 1)"
           SHA="$(find dist/macos -type f -name 'ShiYing-*-macOS.dmg.sha256' | head -n 1)"
-          test -s "$DMG"; test -s "$SHA"
+          WIN_ZIP="$(find dist/windows -type f -name 'ShiYing-*-windows-x64.zip' | head -n 1)"
+          test -s "$DMG"; test -s "$SHA"; test -s "$WIN_ZIP"
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             echo "Release $TAG 已存在，版本号未变化，跳过重复发布。"
             exit 0
@@ -100,18 +139,19 @@ jobs:
 
           ### 下载
           - macOS（Apple Silicon，macOS 13+）：\`ShiYing-$VERSION-macOS.dmg\`，打开后把「拾影.app」拖到「应用程序」。
-          - Windows 版本次没有更新，仍为 1.1.0；需要的话请到 v1.1.0 的 Release 下载。
+          - Windows（x64，Windows 10/11）：\`ShiYing-$VERSION-windows-x64.zip\`，解压后运行根目录的 \`ShiYing.exe\`；命令行版在 \`cli\shiying.exe\`，无需安装 .NET 运行时。
 
           ### 本版更新
           - 新增哔哩哔哩视频解析：支持 bilibili.com/video/BV…、av 号、b23.tv / bili2233.cn 短链，以及带 ?p= 的分 P 链接，和抖音共用一个输入框。
           - 界面重做：宣纸 / 暗房双主题（随系统浅色 / 深色切换）、宋体标与朱砂印章；空态、进度、完成与失败状态全部重绘。
           - 下载面板新增封面、时长角标与「已存」印章；最近下载按序号排列。
           - 画质选择对两个平台通用；哔哩哔哩游客态最高 720p。
+          - Windows 版同步到 1.5.0：支持抖音与哔哩哔哩，WinForms 界面换上宣纸 / 暗房两套主题，CLI 与核心库一并更新。
           - 分支模型：develop 为集成开发分支，main 只接受经过审批的发布 PR，CI 必须通过。
 
           ### 说明
           - macOS 安装包为 ad-hoc 签名、未公证；首次打开如被 Gatekeeper 拦截，请右键「打开」，或执行 \`xattr -dr com.apple.quarantine /Applications/拾影.app\`。
           - DMG SHA-256 见 \`ShiYing-$VERSION-macOS.dmg.sha256\`。
           EOF
-          gh release create "$TAG" "$DMG" "$SHA" --repo "$REPO" --target "$COMMIT" --title "拾影 $TAG" --notes-file "$NOTES" --latest
+          gh release create "$TAG" "$DMG" "$SHA" "$WIN_ZIP" --repo "$REPO" --target "$COMMIT" --title "拾影 $TAG" --notes-file "$NOTES" --latest
           gh release view "$TAG" --repo "$REPO" --json url,assets --jq '{url, assets: [.assets[].name]}'

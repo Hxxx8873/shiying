@@ -382,7 +382,8 @@ public sealed class DouyinClient : IDisposable
         Action<double>? onProgress = null, CancellationToken ct = default)
     {
         string destination = FileNaming.UniqueDestination(directory, video.BaseName, "mp4");
-        return await new VideoDownloader(UserAgent).DownloadAsync(video.StreamFor(quality), destination, onProgress, ct).ConfigureAwait(false);
+        return await new VideoDownloader(UserAgent, video.Source.Referer())
+            .DownloadAsync(video.StreamFor(quality), destination, onProgress, ct).ConfigureAwait(false);
     }
 
     public void Dispose() => _http.Dispose();

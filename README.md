@@ -2,7 +2,7 @@
 
 > 把喜欢的视频，干净地留在本地。
 
-拾影是一款抖音、哔哩哔哩视频下载器，提供 **macOS（Apple Silicon 原生）** 与 **Windows（x64，WinForms；仍在 1.1.0）** 版本：把复制来的分享链接（或整段分享文案）粘进去，自动识别平台、解析作品，自选分辨率后一键保存为 `作者 - 标题.mp4`。
+拾影是一款抖音、哔哩哔哩视频下载器，提供 **macOS（Apple Silicon 原生）** 与 **Windows（x64，WinForms）** 版本：把复制来的分享链接（或整段分享文案）粘进去，自动识别平台、解析作品，自选分辨率后一键保存为 `作者 - 标题.mp4`。
 
 应用本身无第三方依赖、不需要 Python、ffmpeg 或浏览器，下载一切都在本机完成。
 
@@ -13,7 +13,7 @@
 - **哔哩哔哩视频解析**：支持 `bilibili.com/video/BV…`、`av` 号、`b23.tv` / `bili2233.cn` 短链和 `BV…` 号，链接里的 `?p=N` 可定位分 P；与抖音共用一个输入框。
 - **界面重做**：宣纸 / 暗房双主题随系统浅色与深色切换；宋体字标、朱砂印章、留白和校对式进度条，下载面板带封面与时长角标（详见 [界面设计说明](docs/design-notes.md)）。
 - **分支模型**：`main` 只接受经过审批的发布 PR；功能开发在 `feat/*` 分支完成，合入 `develop` 集成。
-- 本版为 **macOS 更新**；Windows 版仍是 1.1.0（仅抖音、旧界面），下一次发布同步。
+- **Windows 同步更新**：Windows 版同样支持抖音与哔哩哔哩，WinForms 界面重做成宣纸 / 暗房两套主题，CLI 与核心库一并更新。
 
 ## 特性
 
@@ -25,7 +25,7 @@
 - **不丢文件**：写入临时文件完成后原子移动；目标已存在时自动改名 `xxx (2).mp4`，绝不覆盖旧文件；取消或失败不会留下残缺文件。
 - **保存位置可选**：默认桌面，可换成任意目录并记住选择；「在访达中显示」直达文件。
 - **最近下载**：本地保留最近 8 条记录，可再次打开、定位或清除。
-- **界面与 CLI 共用核心**：`ShiYingCore` 是一个可复用的 Swift Package，App 和命令行只是外壳；Windows 版以同名 C# 工程镜像同一套算法与测试向量（当前停在 1.1.0 的抖音版本）。
+- **界面与 CLI 共用核心**：`ShiYingCore` 是一个可复用的 Swift Package，App 和命令行只是外壳；Windows 版以同名 C# 工程镜像同一套算法与测试向量，包含哔哩哔哩解析与新界面。
 - **安装包即拖即用**：macOS 发行版是带定制背景与拖拽引导的 DMG，打开后把「拾影.app」拖进「应用程序」即可。
 
 界面预览：
@@ -36,17 +36,17 @@
 
 ## 安装与运行
 
-当前 macOS 版本 **1.5.0**，只提供 **Apple Silicon（arm64）**，要求 macOS 13 及以上；Windows 版仍为 **1.1.0**（x64，Windows 10/11，自带 .NET 8 运行时，只支持抖音）。macOS 部分在本机 macOS 15.8.4（arm64）、Swift 6.1.2 下构建与验证。
+当前版本 **1.5.0**。macOS 只提供 **Apple Silicon（arm64）**，要求 macOS 13 及以上；Windows 为 **x64**（Windows 10/11，自带 .NET 8 运行时）。macOS 部分在本机 macOS 15.8.4（arm64）、Swift 6.1.2 下构建与验证。
 
 ### 下载预编译版本
 
-macOS 请在 [GitHub Releases](https://github.com/Hxxx8873/shiying/releases/latest) 下载 1.5.0；Windows 1.1.0 请到 [v1.1.0 Release](https://github.com/Hxxx8873/shiying/releases/tag/v1.1.0)。
+macOS 与 Windows 请到 [GitHub Releases](https://github.com/Hxxx8873/shiying/releases/latest) 下载 1.5.0。
 
 | 平台 | 资产 | 用法 |
 |---|---|---|
 | macOS | `ShiYing-1.5.0-macOS.dmg` | 双击打开，把「拾影.app」拖进右侧「Applications（应用程序）」文件夹，再从启动台或应用程序文件夹打开 |
 | macOS | `ShiYing-1.5.0-macOS.dmg.sha256` | DMG 的 SHA-256 校验值 |
-| Windows（1.1.0） | `ShiYing-1.1.0-windows-x64.zip` | 解压后运行根目录 `ShiYing.exe`（图形界面）；命令行版在 `cli\shiying.exe` |
+| Windows | `ShiYing-1.5.0-windows-x64.zip` | 解压后运行根目录 `ShiYing.exe`（图形界面）；命令行版在 `cli\shiying.exe` |
 
 ![DMG 安装窗口](docs/dmg-window.png)
 
@@ -102,15 +102,13 @@ dotnet publish windows/ShiYing.Cli/ShiYing.Cli.csproj -c Release -r win-x64 --se
 - `feat/<主题>`、`fix/<主题>`、`docs/<主题>`：短命工作分支，合回 `develop` 后删除。
 - 热修复：从 `main` 切 `fix/<主题>`，需同时合回 `main` 与 `develop`。
 
-CI（`.github/workflows/ci.yml`）在 PR 以及推送到 `main`、`develop` 时运行 `swift test` 与 `swift build -c release`。分支保护要求合并到 `main` / `develop` 的 PR 先通过 CI。
+CI（`.github/workflows/ci.yml`）在 PR 以及推送到 `main`、`develop` 时运行 `swift test`、`swift build -c release`，以及 Windows 核心离线测试与 WinForms 构建。分支保护要求合并到 `main` / `develop` 的 PR 先通过 CI。
 
 准备一次发布：
 
 1. 在 `develop` 上把版本号改到一致：`Sources/ShiYingCore/ShiYingInfo.swift` 的 `version`、`App/Info.plist` 的 `CFBundleShortVersionString` 与 `CFBundleVersion`（递增）；
 2. 开 `develop → main` 的 PR，**等维护者审批**；
-3. 合入 `main` 后 `.github/workflows/release.yml` 自动运行：review（离线测试、release 构建、脚本语法检查）→ macOS 交叉编译 arm64 打包 DMG 并校验（App、版本号、`Applications` 链接、背景图、签名）→ 用 `GITHUB_TOKEN` 建 GitHub Release，上传 DMG 与 `.sha256`。版本号取自 `ShiYingInfo.swift`；同一版本号已存在 Release 时跳过，不覆盖已发布资产。
-
-1.5.0 的发布线只构建 macOS：Windows 版仍停在 1.1.0，待同步后再恢复 Windows 打包。`windows/` 的代码与 C# 测试仍保留，可照常从源码构建。
+3. 合入 `main` 后 `.github/workflows/release.yml` 自动运行：review（离线测试、release 构建、脚本语法检查）→ macOS 交叉编译 arm64 打包 DMG 并校验（App、版本号、`Applications` 链接、背景图、签名）→ Windows 在 `windows-latest` 上测核心库、发布 win-x64 自包含的 GUI 与 CLI 并打包 `ShiYing-<版本>-windows-x64.zip` → 用 `GITHUB_TOKEN` 建 GitHub Release，上传 DMG、`.sha256` 与 Windows zip。版本号取自 `ShiYingInfo.swift`；同一版本号已存在 Release 时跳过，不覆盖已发布资产。
 
 ### 命令行
 
@@ -257,8 +255,7 @@ dotnet run --project windows/ShiYing.Tests/ShiYing.Tests.csproj -c Release   # W
 - 解析依赖平台的 Web 端接口与签名参数（抖音 `a_bogus` / `x-secsdk-web-signature`，哔哩哔哩游客 `buvid` cookie），属于非公开接口；平台调整接口或风控策略时可能导致解析失败，需要更新对应客户端。
 - 哔哩哔哩目前是**游客态**：最高 720p，不支持需要登录 / 大会员 / 付费的内容，也不支持番剧、课程、直播和字幕。多 P 视频默认第 1 P，可用链接里的 `?p=N` 指定；由多个 durl 分段组成的视频暂不支持保存。
 - macOS 只支持 Apple Silicon，仅验证了 macOS 15.8.4；Intel 与旧系统未适配。
-- Windows 版的核心、命令行与完整解析/下载流程已在本机以 .NET 8 实测；WinForms 界面在本机完成编译与发布产物检查，但尚未在真实 Windows 桌面上人工目视检查。
-- Windows 版仍为 1.1.0（仅抖音、旧界面），未同步本版的哔哩哔哩支持与新界面。
+- Windows 版的核心、命令行与完整解析/下载流程已以 .NET 8 实测（223 项离线测试）；WinForms 界面已完成编译与发布产物检查，未在真实 Windows 桌面上人工目视检查，观感与交互以实机为准。
 - 每次只下载一个作品，暂不支持批量、播放列表、合集、直播回放、图集或纯音乐。
 - macOS 构建为 ad-hoc 签名，未做 Apple 公证；Windows 构建未签名。
 - 界面为中文，随系统在宣纸（浅色）/ 暗房（深色）主题之间切换。

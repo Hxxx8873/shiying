@@ -12,6 +12,8 @@ internal static class Program
         LinkAndNamingTests.Run();
         VideoParsingTests.Run();
         QualityTests.Run();
+        BilibiliLinkTests.Run();
+        BilibiliParsingTests.Run();
         Console.WriteLine($"通过 {Check.Passed}，失败 {Check.Failed}");
         return Check.Failed == 0 ? 0 : 1;
     }
